@@ -76,6 +76,7 @@ pub struct Host {
 }
 
 struct Inner {
+    factory: crate::factory::Line,
     writer: Writer,
     snapshots: watch::Receiver<Arc<Snapshot>>,
     store: EventStore,
@@ -187,6 +188,7 @@ impl Host {
         );
         Self {
             inner: Arc::new(Inner {
+                factory: crate::factory::Line::default(),
                 writer,
                 snapshots,
                 store: parts.store,
@@ -482,6 +484,10 @@ impl Host {
     /// Returns an error when the writer task panicked.
     pub async fn shutdown(&self) -> anyhow::Result<()> {
         self.inner.writer.shutdown().await
+    }
+
+    pub(crate) fn factory(&self) -> &crate::factory::Line {
+        &self.inner.factory
     }
 
     /// Asks the job loop to look for derived jobs again.

@@ -12,7 +12,7 @@ use crate::land_v1::LandingAuditRecord;
 /// The stored log of one world.
 #[derive(Clone)]
 pub struct EventStore {
-    pool: SqlitePool,
+    pub(crate) pool: SqlitePool,
 }
 
 impl EventStore {

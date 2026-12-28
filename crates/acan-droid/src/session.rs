@@ -507,7 +507,16 @@ impl<R: AsyncRead + Unpin, W: AsyncWrite + Unpin> DroidSession<R, W> {
         self.next_id = id
             .checked_add(1)
             .ok_or(DroidError::Protocol("request IDs exhausted"))?;
-        Ok(RequestId::Number(id))
+        // 1.38 rejects numeric IDs before dispatching even the initialize request.
+        if self
+            .version
+            .as_ref()
+            .is_some_and(|v| v.to_string() == "1.38.0")
+        {
+            Ok(RequestId::Text(id.to_string()))
+        } else {
+            Ok(RequestId::Number(id))
+        }
     }
 
     async fn request<P: Serialize>(

@@ -415,7 +415,7 @@ pub enum OrderRunnerError {
 }
 
 // Match GenUI's single-line rules, including Unicode line separators and bidi controls.
-fn single_line(text: &str, max: usize) -> bool {
+pub(crate) fn single_line(text: &str, max: usize) -> bool {
     text.chars().nth(max).is_none()
         && !text.trim().is_empty()
         && !text.chars().any(unsafe_line_char)
@@ -455,6 +455,7 @@ pub struct OrderRunSpec<'a> {
 
 #[derive(Debug)]
 struct Launch {
+    hooks: Option<crate::hook_gate::HookRegistry>,
     prompt: String,
     spawn_config: SpawnConfig,
     machine_id: String,
@@ -482,6 +483,7 @@ impl OrderRunSpec<'_> {
                 .with_env_var(ENDPOINT_ENV, endpoint);
         }
         let launch = Launch {
+            hooks: None,
             prompt: self.prompt,
             spawn_config,
             machine_id: self.init.machine_id.to_owned(),
@@ -596,7 +598,16 @@ impl OrderRunnerManager {
     /// Reserves a slot immediately or returns an error. Process or protocol failures become
     /// order states. Paused orders must be resumed with developer authority, not started again.
     pub fn start_order(&self, spec: OrderRunSpec<'_>) -> Result<(), OrderRunnerError> {
-        let (order_id, launch) = spec.into_launch()?;
+        self.start(spec, None)
+    }
+
+    pub(crate) fn start(
+        &self,
+        spec: OrderRunSpec<'_>,
+        hooks: Option<crate::hook_gate::HookRegistry>,
+    ) -> Result<(), OrderRunnerError> {
+        let (order_id, mut launch) = spec.into_launch()?;
+        Arc::get_mut(&mut launch).expect("fresh launch").hooks = hooks;
         let table = lock(&self.table);
         if table.active.contains_key(&order_id) {
             return Err(OrderRunnerError::OrderAlreadyActive);
@@ -985,6 +996,21 @@ impl Worker {
             )
             .await?;
         session.check_startup_rate_limit().await?;
+        if let Some(registry) = &launch.hooks {
+            let heartbeat = registry
+                .wait_for_heartbeat(&self.order_id, Duration::from_secs(5))
+                .await
+                .map_err(|_| {
+                    Outcome::Failed("No Acan SessionStart hook. Check Droid hook settings.".into())
+                })?;
+            if session.session_id().is_none()
+                || session.session_id() != heartbeat.session_id.as_deref()
+            {
+                return Err(Outcome::Failed(
+                    "Acan hook did not confirm this Droid session".into(),
+                ));
+            }
+        }
         session.send_user_message(&prompt).await?;
         let mut turn = LiveTurn {
             worker: self,

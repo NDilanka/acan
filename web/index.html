@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Acan · Factory</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <header>
+    <h1>Acan<span> / </span>Factory</h1>
+    <nav aria-label="Workspace">
+      <button id="repo" aria-pressed="true">Repo Map</button>
+      <button id="factory">Factory</button>
+    </nav>
+    <div class="tools">
+      <button id="theme" aria-label="Switch theme">Light / Dark</button>
+      <button id="orders">Orders</button>
+      <button id="new" class="primary">+ New order</button>
+    </div>
+  </header>
+  <p role="alert" id="error" hidden></p>
+  <main id="workspace" hidden>
+    <section class="floor">
+      <div class="bar"><strong id="label"></strong><code id="branch"></code></div>
+      <div id="ground" tabindex="0" aria-label="Pan by dragging the floor. Scroll to zoom.">
+        <div id="world"></div>
+      </div>
+      <footer><span id="status" role="status"></span><div>
+        <button id="minus" aria-label="Zoom out">−</button>
+        <button id="fit">Fit</button>
+        <button id="plus" aria-label="Zoom in">+</button>
+      </div></footer>
+    </section>
+    <aside id="drawer" aria-label="Inspector"></aside>
+  </main>
+  <form id="login" class="panel">
+    <small>ACAN / LOCAL WORKSPACE</small>
+    <h2>Connect to Factory</h2>
+    <p>Use your owner token from <code>.acan/tokens.json</code>. It stays in this tab’s memory until reload.</p>
+    <label>Owner token <input type="password" autocomplete="off" required></label>
+    <button class="primary">Connect</button>
+  </form>
+  <dialog id="receipt" aria-label="Landing receipt"></dialog>
+</body>
+</html>

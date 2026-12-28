@@ -77,6 +77,12 @@ impl Repo {
         &self.protected
     }
 
+    /// The identity used for this repository's Acan commits.
+    #[must_use]
+    pub fn author(&self) -> crate::Author {
+        crate::Author::new(&self.author_name, &self.author_email)
+    }
+
     /// The current head of the protected branch.
     ///
     /// # Errors

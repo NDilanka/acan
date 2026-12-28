@@ -192,7 +192,11 @@ impl HookRegistry {
             Arc::clone(&registration.policy)
         };
 
-        let writes = policy.check_tool(&request)?;
+        let writes = policy.check_tool(&request).inspect_err(|reason| {
+            if !policy.is_probe {
+                tracing::warn!(order = %request.order, reason = %crate::land_v1::SecretMasker::default().mask(reason), "Acan hook refused tool");
+            }
+        })?;
         // Filesystem checks need no registry lock. Before allowing, recheck that this is still
         // the same registration and consult the other orders as they stand now.
         let orders = self.orders.read().expect("hook registry lock");
