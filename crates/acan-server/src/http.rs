@@ -61,6 +61,7 @@ pub(crate) struct Mount<'a> {
 pub(crate) fn project_routes(mount: Mount<'_>, host: Host, owner: DataOwner) -> Router {
     let api = mount.api;
     Router::new()
+        .merge(crate::factory::routes(api))
         .route(mount.mcp, post(mcp::post))
         .route(&format!("{api}/commands"), post(post_command))
         .route(&format!("{api}/events"), get(get_events))

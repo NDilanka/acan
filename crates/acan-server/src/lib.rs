@@ -13,6 +13,7 @@ mod add;
 mod auth;
 pub mod deps;
 mod examples;
+mod factory;
 mod git;
 pub mod hook_gate;
 mod host;
@@ -694,6 +695,7 @@ pub(crate) async fn map_project(host: Host, on_view: bool) {
         host.wait_viewed().await;
     }
     let mapped = async {
+        factory::interrupt_unfinished(host.store()).await?;
         host.scan_and_commit().await?;
         anyhow::Ok(())
     }

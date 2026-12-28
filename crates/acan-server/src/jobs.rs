@@ -155,6 +155,7 @@ async fn run(host: Host) {
     let mut in_flight: HashMap<task::Id, Job> = HashMap::new();
     let mut retries: HashMap<Job, Retry> = HashMap::new();
     let mut contrasts = Contrasts::default();
+    let mut factory = JoinSet::new();
     let mut worktrees = WorktreeSync::default();
     if let Some(workspace) = host.workspace() {
         // Worktrees left by an earlier run belong to tasks that may no longer hold a claim.
@@ -186,9 +187,17 @@ async fn run(host: Host) {
         .min();
         tokio::select! {
             () = host.jobs_woken() => {
+                if let Some(job) = host.factory().take() {
+                    factory.spawn(job.run(host.clone()));
+                }
                 start_derived(&host, &mut tasks, &mut in_flight, &mut retries);
                 start_contrasts(&host, &mut contrasts);
                 reconcile(&host, &mut worktrees);
+            }
+            Some(result) = factory.join_next() => {
+                if let Err(error) = result {
+                    tracing::error!(%error, "Factory job stopped");
+                }
             }
             Some(finished) = tasks.join_next() => match finished {
                 Ok((job, Ok(()))) => {
